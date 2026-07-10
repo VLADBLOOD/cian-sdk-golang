@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+
+	"github.com/google/go-querystring/query"
 )
 
 // AdsRequest - фильтр запроса информации по объявлениям
@@ -25,6 +27,10 @@ type AdsResponse struct {
 		Status       string `json:"status"`
 		CreationDate string `json:"creationDate"`
 	} `json:"announcements"`
+}
+
+type AdsInfoRequest struct {
+	OfferIDs []int64 `url:"offerIds"` // Список ID объявлений (обязательный)
 }
 
 // AdsInfoResponse - ответ API с детальной информацией по объявлениям
@@ -63,22 +69,20 @@ type AdStatsResponse struct {
 
 // GetAds - получить список объявлений.
 func (c *Cian) GetAds(ctx context.Context, token string, request *AdsRequest) (*AdsResponse, error) {
-	params := map[string]string{
-		"page":     fmt.Sprint(request.Page),
-		"pageSize": fmt.Sprint(request.PageSize),
+	path := "/v2/get-my-offers"
+
+	if request != nil {
+		values, err := query.Values(request)
+		if err != nil {
+			return nil, fmt.Errorf("get ads: не удалось собрать query params: %w", err)
+		}
+		queryString := values.Encode()
+		if queryString != "" {
+			path += "?" + queryString
+		}
 	}
 
-	if request.Source != "" {
-		params["source"] = request.Source
-	}
-	if len(request.Statuses) > 0 {
-		params["statuses"] = fmt.Sprint(request.Statuses)
-	}
-	if len(request.UserIDs) > 0 {
-		params["userIds"] = fmt.Sprint(request.UserIDs)
-	}
-
-	_res, err := c.get(ctx, token, "/v2/get-my-offers", params)
+	_res, err := c.get(ctx, token, path, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -91,11 +95,22 @@ func (c *Cian) GetAds(ctx context.Context, token string, request *AdsRequest) (*
 	return &res, nil
 }
 
-// GetAdsInfo - получение информации по объявлениям с возможностью фильтрации.
-func (c *Cian) GetAdsInfo(ctx context.Context, token string, offerIDs []int64) (*AdsInfoResponse, error) {
-	_res, err := c.get(ctx, token, "/v1/get-my-offers-detail", map[string]string{
-		"offerIds": fmt.Sprint(offerIDs),
-	})
+// GetAdsInfo - получение информации по объявлениям.
+func (c *Cian) GetAdsInfo(ctx context.Context, token string, request *AdsInfoRequest) (*AdsInfoResponse, error) {
+	path := "/v1/get-my-offers-detail"
+
+	if request != nil {
+		values, err := query.Values(request)
+		if err != nil {
+			return nil, fmt.Errorf("get ads info: не удалось собрать query params: %w", err)
+		}
+		queryString := values.Encode()
+		if queryString != "" {
+			path += "?" + queryString
+		}
+	}
+
+	_res, err := c.get(ctx, token, path, nil)
 	if err != nil {
 		return nil, err
 	}
