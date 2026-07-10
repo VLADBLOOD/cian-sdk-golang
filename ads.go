@@ -69,20 +69,19 @@ type AdStatsResponse struct {
 
 // GetAds - получить список объявлений.
 func (c *Cian) GetAds(ctx context.Context, token string, request *AdsRequest) (*AdsResponse, error) {
-	path := "/v2/get-my-offers"
+	values, err := query.Values(request)
+	if err != nil {
+		return nil, fmt.Errorf("get ads: не удалось собрать query params: %w", err)
+	}
 
-	if request != nil {
-		values, err := query.Values(request)
-		if err != nil {
-			return nil, fmt.Errorf("get ads: не удалось собрать query params: %w", err)
-		}
-		queryString := values.Encode()
-		if queryString != "" {
-			path += "?" + queryString
+	params := make(map[string]string)
+	for key, vals := range values {
+		if len(vals) > 0 {
+			params[key] = vals[0]
 		}
 	}
 
-	_res, err := c.get(ctx, token, path, nil)
+	_res, err := c.get(ctx, token, "/v2/get-my-offers", params)
 	if err != nil {
 		return nil, err
 	}
@@ -97,20 +96,19 @@ func (c *Cian) GetAds(ctx context.Context, token string, request *AdsRequest) (*
 
 // GetAdsInfo - получение информации по объявлениям.
 func (c *Cian) GetAdsInfo(ctx context.Context, token string, request *AdsInfoRequest) (*AdsInfoResponse, error) {
-	path := "/v1/get-my-offers-detail"
+	values, err := query.Values(request)
+	if err != nil {
+		return nil, fmt.Errorf("get ads info: не удалось собрать query params: %w", err)
+	}
 
-	if request != nil {
-		values, err := query.Values(request)
-		if err != nil {
-			return nil, fmt.Errorf("get ads info: не удалось собрать query params: %w", err)
-		}
-		queryString := values.Encode()
-		if queryString != "" {
-			path += "?" + queryString
+	params := make(map[string]string)
+	for key, vals := range values {
+		if len(vals) > 0 {
+			params[key] = vals[0]
 		}
 	}
 
-	_res, err := c.get(ctx, token, path, nil)
+	_res, err := c.get(ctx, token, "/v1/get-my-offers-detail", params)
 	if err != nil {
 		return nil, err
 	}
