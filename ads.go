@@ -109,7 +109,7 @@ func (c *Cian) GetAdsInfo(ctx context.Context, token string, offerIDs []int64) (
 }
 
 // GetAdsStats - получение статистики по объявлениям за период.
-func (c *Cian) GetAdStats(ctx context.Context, token string, offerID int64, dateFrom, dateTo string) (*AdsInfoResponse, error) {
+func (c *Cian) GetAdStats(ctx context.Context, token string, offerID int64, dateFrom, dateTo string) (*AdStatsResponse, error) {
 	_res, err := c.get(ctx, token, "/v1/get-views-statistics-by-days", map[string]string{
 		"offerId":  fmt.Sprint(offerID),
 		"dateFrom": dateFrom,
@@ -119,7 +119,7 @@ func (c *Cian) GetAdStats(ctx context.Context, token string, offerID int64, date
 		return nil, err
 	}
 
-	res := AdsInfoResponse{}
+	res := AdStatsResponse{}
 	if err := json.Unmarshal(_res.Result, &res); err != nil {
 		return nil, err
 	}
