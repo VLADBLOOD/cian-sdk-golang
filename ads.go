@@ -6,6 +6,15 @@ import (
 	"fmt"
 )
 
+// AdsRequest - фильтр запроса информации по объявлениям
+type AdsRequest struct {
+	Page     int64    `url:"page"`     // Номер страницы выдачи (обязательный)
+	PageSize int64    `url:"pageSize"` // Размер страницы выдачи (обязательный)
+	Source   string   `url:"source"`   // Источник объявления: "manual" или "upload"
+	Statuses []string `url:"statuses"` // Статусы: "inactive", "published", "refusedByModerator", "removedByModerator"
+	UserIDs  []int64  `url:"usersIds"` // Список пользователей (сабов)
+}
+
 // AdsResponse - ответ API для списка объявлений
 type AdsResponse struct {
 	TotalCount    int64 `json:"totalCount"`
@@ -53,14 +62,23 @@ type AdStatsResponse struct {
 }
 
 // GetAds - получить список объявлений.
-func (c *Cian) GetAds(ctx context.Context, token string, page, pageSize int64, source string, statuses []string, userIDs []int64) (*AdsResponse, error) {
-	_res, err := c.get(ctx, token, "/v2/get-my-offers", map[string]string{
-		"page":     fmt.Sprint(page),
-		"pageSize": fmt.Sprint(pageSize),
-		"source":   source,
-		"statuses": fmt.Sprint(statuses),
-		"userIds":  fmt.Sprint(userIDs),
-	})
+func (c *Cian) GetAds(ctx context.Context, token string, request *AdsRequest) (*AdsResponse, error) {
+	params := map[string]string{
+		"page":     fmt.Sprint(request.Page),
+		"pageSize": fmt.Sprint(request.PageSize),
+	}
+
+	if request.Source != "" {
+		params["source"] = request.Source
+	}
+	if len(request.Statuses) > 0 {
+		params["statuses"] = fmt.Sprint(request.Statuses)
+	}
+	if len(request.UserIDs) > 0 {
+		params["userIds"] = fmt.Sprint(request.UserIDs)
+	}
+
+	_res, err := c.get(ctx, token, "/v2/get-my-offers", params)
 	if err != nil {
 		return nil, err
 	}

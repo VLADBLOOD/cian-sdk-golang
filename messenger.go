@@ -6,6 +6,16 @@ import (
 	"fmt"
 )
 
+type ChatsRequest struct {
+	ChatCreatedFrom string `url:"chatCreatedFrom"` // Дата и время создания чата (обязательный), начиная с которой выгрузить чаты
+	ChatCreatedTill string `url:"chatCreatedTill"` // Дата и время создания чата (обязательный), до которого выгрузить чаты
+	EmployeeID      int64  `url:"employeeId"`      // ID сотрудника в Циане
+	OrderBy         string `url:"orderBy"`         // Поле для сортировки: "chatId", "createdAt", "updatedAt" (по умолчанию: "updatedAt")
+	OrderDir        string `url:"orderDir"`        // Направление сортировки: "asc", "desc" (по умолчанию: "desc")
+	Page            int64  `url:"page"`            // Номер страницы (обязательный)
+	PageSize        int64  `url:"pageSize"`        // Размер страницы (обязательный)
+}
+
 // ChatsResponse - ответ API со списком чатов
 type ChatsResponse struct {
 	TotalCount int64 `json:"totalCount"`
@@ -112,23 +122,32 @@ type MessagesResponse struct {
 // GetChats - возвращает список чатов агента.
 func (c *Cian) GetChats(
 	ctx context.Context,
-	token,
-	chatsCreatedFrom string,
-	chatsCreatedTill string,
-	page int64,
-	pageSize int64,
-	employeeID int64,
-	orderBy string,
-	orderDir string) (*ChatsResponse, error) {
-	_res, err := c.get(ctx, token, "/v1/get-chats", map[string]string{
-		"chatCreatedFrom": chatsCreatedFrom,
-		"chatCreatedTill": chatsCreatedTill,
-		"page":            fmt.Sprint(page),
-		"pageSize":        fmt.Sprint(pageSize),
-		"employeeId":      fmt.Sprint(employeeID),
-		"orderBy":         orderBy,
-		"orderDir":        orderDir,
-	})
+	token string,
+	request *ChatsRequest,
+) (*ChatsResponse, error) {
+	params := map[string]string{
+		"page":     fmt.Sprint(request.Page),
+		"pageSize": fmt.Sprint(request.PageSize),
+	}
+
+	// Добавляем опциональные параметры только если они не пустые
+	if request.ChatCreatedFrom != "" {
+		params["chatCreatedFrom"] = request.ChatCreatedFrom
+	}
+	if request.ChatCreatedTill != "" {
+		params["chatCreatedTill"] = request.ChatCreatedTill
+	}
+	if request.EmployeeID > 0 {
+		params["employeeId"] = fmt.Sprint(request.EmployeeID)
+	}
+	if request.OrderBy != "" {
+		params["orderBy"] = request.OrderBy
+	}
+	if request.OrderDir != "" {
+		params["orderDir"] = request.OrderDir
+	}
+
+	_res, err := c.get(ctx, token, "/v1/get-chats", params)
 	if err != nil {
 		return nil, err
 	}

@@ -6,6 +6,15 @@ import (
 	"fmt"
 )
 
+// CallsByPeriodRequest - запрос на получение отчёта по звонкам за период
+type CallsRequest struct {
+	DateFrom   string `url:"dateFrom"`   // Дата начала периода (обязательный)
+	DateTo     string `url:"dateTo"`     // Дата конца периода (обязательный)
+	EmployeeID int64  `url:"employeeId"` // ID сотрудника
+	Page       int64  `url:"page"`       // Номер страницы (обязательный)
+	PageSize   int64  `url:"pageSize"`   // Размер страницы (обязательный)
+}
+
 // CallsByPeriodResponse - ответ API с отчётом по звонкам за период
 type CallsResponse struct {
 	Calls []struct {
@@ -27,14 +36,23 @@ type CallsResponse struct {
 }
 
 // GetCallsByPeriod - возвращает звонки за период.
-func (c *Cian) GetCallsByPeriod(ctx context.Context, token, dateFrom, dateTo string, page, pageSize, employeeID int64) (*CallsResponse, error) {
-	_res, err := c.get(ctx, token, "/v2/get-calls-report", map[string]string{
-		"dateFrom":   dateFrom,
-		"dateTo":     dateTo,
-		"page":       fmt.Sprint(page),
-		"pageSize":   fmt.Sprint(pageSize),
-		"employeeId": fmt.Sprint(employeeID),
-	})
+func (c *Cian) GetCallsByPeriod(ctx context.Context, token string, request *CallsRequest) (*CallsResponse, error) {
+	params := map[string]string{
+		"page":     fmt.Sprint(request.Page),
+		"pageSize": fmt.Sprint(request.PageSize),
+	}
+
+	if request.DateFrom != "" {
+		params["dateFrom"] = request.DateFrom
+	}
+	if request.DateTo != "" {
+		params["dateTo"] = request.DateTo
+	}
+	if request.EmployeeID > 0 {
+		params["employeeId"] = fmt.Sprint(request.EmployeeID)
+	}
+
+	_res, err := c.get(ctx, token, "/v2/get-calls-report", params)
 	if err != nil {
 		return nil, err
 	}
