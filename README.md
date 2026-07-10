@@ -1,148 +1,117 @@
-# Cian SDK for Go
+# Cian SDK for Go 🚀
 
-Высокоуровневый, типобезопасный Go SDK для работы с публичным Cian API.
-Проект предоставляет удобный клиент с сервисами для работы с объявлениями, статистикой, звонками и чатами.
+**Простой и типобезопасный Go SDK** для взаимодействия с публичным API Cian. Предназначен для получения объявлений, статистики просмотров, отчётов по звонкам и работы с чатами.
 
-Ключевые идеи:
-- Простая, очевидная обёртка над HTTP API Cian
-- Типизированные модели запросов/ответов в пакете `model`
-- Отдельный HTTP-клиент с поддержкой токена и таймаутов
+---
 
-Совместимость и зависимости
-- Go 1.24+
-- В go.mod подключена зависимость: `github.com/google/go-querystring` (для формирования query-параметров)
+## Быстрый обзор
+- Пакет: `cian`
+- Базовый URL: `https://public-api.cian.ru`
+- Основной тип: `Cian` (создаётся через `New()`)
+- Методы: `GetAds`, `GetAdsInfo`, `GetAdStats`, `GetChats`, `GetChatMessages`, `GetCallsByPeriod`
+- Ошибки: `ErrBadRequest`, `ErrUnauthorized`, `ErrInternalServerError`, `ErrUnexpectedResponse`
 
-Установка
+---
+
+## Установка ✅
 
 ```bash
 go get github.com/VLADBLOOD/cian-sdk-golang
 ```
 
-Импорты (пример):
+---
 
-```go
-import (
-    "context"
-    "fmt"
-
-    "github.com/VLADBLOOD/cian-sdk-golang/client"
-    "github.com/VLADBLOOD/cian-sdk-golang/model"
-)
-```
-
-Краткое описание архитектуры
-- `client` — центральный агрегатор сервисов. Экземпляр `client.Client` содержит сервисы и объект авторизации.
-- `api` — реализация сервисов и HTTP-клиента (`api.HTTPClient`).
-- `model` — типы запросов/ответов (Ads, Calls, Chats и пр.).
-
-Сервисы
-- ADS — работа с объявлениями
-  - GetAds(ctx, *model.AdsRequest) (*model.AdsResponse, error)
-  - GetAdsInfo(ctx, *model.AdsInfoRequest) (*model.AdsInfoResponse, error)
-  - GetAdStats(ctx, *model.AdStatsRequest) (*model.AdStatsResponse, error)
-- CallTracking — отчёты по звонкам
-  - GetCallsByPeriod(ctx, *model.CallsRequest) (*model.CallsResponse, error)
-- Messenger — работа с чатами/сообщениями
-  - GetChats(ctx, *model.ChatsRequest) (*model.ChatsResponse, error)
-  - GetChatMessages(ctx, *model.MessagesRequest) (*model.MessagesResponse, error)
-
-Как работает авторизация
------------------------
-В репозитории реализован минимальный объект `Authorization` с методами `SetToken`/`GetToken`.
-HTTP-клиент (`api.HTTPClient`) требует, чтобы токен был установлен заранее — иначе он вернёт ошибку.
-
-В текущей реализации автоматического получения/обновления токена нет — токен нужно получить извне
-и передать в SDK через `client.Auth.SetToken(&token)`.
-
-Базовые константы
-- baseURL: `https://public-api.cian.ru`
-- Таймауты: `_defaultTimeoutHTTP = 30s`, `_defaultTimeoutToken = 10s`
-
-Примеры использования
----------------------
-1) Быстрый старт — создать клиент и задать токен
+## Быстрый пример использования
 
 ```go
 package main
 
 import (
-    "context"
     "fmt"
+    "log"
 
-    "github.com/VLADBLOOD/cian-sdk-golang/client"
-    "github.com/VLADBLOOD/cian-sdk-golang/model"
+    "github.com/VLADBLOOD/cian-sdk-golang"
 )
 
 func main() {
-    // Создаём клиент
-    c, err := client.NewClient()
+    client := cian.New()
+
+    // Замените на ваш настоящий токен
+    token := "YOUR_TOKEN_HERE"
+
+    // Пример: получить список объявлений
+    ads, err := client.GetAds(token, 1, 20, "", nil, nil)
     if err != nil {
-        panic(err)
+        log.Fatalf("GetAds failed: %v", err)
     }
 
-    // Устанавливаем валидный Bearer-токен (получите его отдельно)
-    token := "your_bearer_token_here"
-    c.Auth.SetToken(&token)
-
-    ctx := context.Background()
-
-    // Запрос списка объявлений (страница 1, по 20 записей)
-    adsResp, err := c.ADS.GetAds(ctx, &model.AdsRequest{Page: 1, PageSize: 20})
-    if err != nil {
-        panic(err)
-    }
-    fmt.Printf("Got %d announcements, total: %d\n", len(adsResp.Result.Announcements), adsResp.Result.TotalCount)
+    fmt.Printf("Total: %d, First announcement ID: %v\n", ads.TotalCount, ads.Announcements[0].ID)
 }
 ```
 
-2) Получение детальной информации по списку объявлений
+> Примечание: метод `New()` создаёт HTTP-клиент с таймаутом по умолчанию. Для модульных тестов можно подставить `BaseURL` и `Client` через `httptest.Server`.
+
+---
+
+## Основные методы (коротко) 🔧
+
+- GetAds(token string, page, pageSize int64, source string, statuses []string, userIDs []int64) (*AdsResponse, error)
+- GetAdsInfo(token string, offerIDs []int64) (*AdsInfoResponse, error)
+- GetAdStats(token string, offerIDs []int64, dateFrom, dateTo string) (*AdsInfoResponse, error)
+- GetChats(token string, chatsCreatedFrom, chatsCreatedTill string, page, pageSize, employeeID int64, orderBy, orderDir string) (*ChatsResponse, error)
+- GetChatMessages(token string, chatId, page, pageSize int64, readChat bool) (*MessagesResponse, error)
+- GetCallsByPeriod(token string, dateFrom, dateTo string, page, pageSize, employeeID int64) (*CallsResponse, error)
+
+Каждый метод возвращает структуру-ответ (например, `AdsResponse`) и ошибку.
+
+---
+
+## Обработка ошибок
+
+Функция `request` возвращает одно из предопределённых ошибок при HTTP-кодах:
+
+| HTTP код | Ошибка (в пакете) |
+|---:|---|
+| 400 | `ErrBadRequest` |
+| 401 | `ErrUnauthorized` |
+| 429 | `ErrTooManyRequests` |
+| 500 | `ErrInternalServerError` |
+| другой | `ErrUnexpectedResponse` (с распарсенным `BaseResponse`) |
+
+Обрабатывайте ошибки по значению, например:
 
 ```go
-infoReq := &model.AdsInfoRequest{OfferIDs: []int64{12345, 67890}}
-infoResp, err := c.ADS.GetAdsInfo(ctx, infoReq)
-if err != nil {
-    // обработка ошибки
+res, err := client.GetAds(token, 1, 10, "", nil, nil)
+if err == cian.ErrUnauthorized {
+    // обновить токен
+} else if err != nil {
+    // логировать/обрабатывать
 }
-for _, offer := range infoResp.Result.Offers {
-    fmt.Println(offer.ID, offer.Title, offer.Price)
+```
+
+---
+
+## Тестирование 🚦
+
+В проекте есть примеры тестов, использующие `net/http/httptest`. Для запуска тестов выполните:
+
+```bash
+go test ./...
+```
+
+Пример простого теста:
+
+```go
+func TestGetAds(t *testing.T) {
+    ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        fmt.Fprintln(w, `{"operationId":"op","result":{"totalCount":0,"announcements":[]}}`)
+    }))
+    defer ts.Close()
+
+    u, _ := url.Parse(ts.URL)
+    client := &cian.Cian{Client: ts.Client(), BaseURL: u}
+
+    _, err := client.GetAds("TEST", 1, 10, "", nil, nil)
+    if err != nil { t.Fatal(err) }
 }
 ```
-
-3) Статистика по просмотрам объявления за диапазон дат
-
-```go
-statsReq := &model.AdStatsRequest{OfferID: 12345, DateFrom: "2025-10-01", DateTo: "2025-10-10"}
-statsResp, err := c.ADS.GetAdStats(ctx, statsReq)
-if err != nil { /* ... */ }
-for _, d := range statsResp.Result.ViewsByDays {
-    fmt.Println(d.Date, d.Views)
-}
-```
-
-4) Отчёт по звонкам за период
-
-```go
-callsReq := &model.CallsRequest{DateFrom: "2025-10-01", DateTo: "2025-10-31", Page: 1, PageSize: 100}
-callsResp, err := c.CallTracking.GetCallsByPeriod(ctx, callsReq)
-if err != nil { /* ... */ }
-fmt.Printf("Total calls: %d\n", callsResp.Result.TotalCount)
-```
-
-5) Чаты и сообщения (Messenger)
-
-```go
-chatsReq := &model.ChatsRequest{ChatCreatedFrom: "2025-10-01T00:00:00Z", ChatCreatedTill: "2025-10-31T23:59:59Z", Page: 1, PageSize: 50}
-chatsResp, err := c.Messenger.GetChats(ctx, chatsReq)
-if err != nil { /* ... */ }
-fmt.Printf("Chats: %d\n", chatsResp.Result.TotalCount)
-```
-
-Поведение при ошибках
----------------------
-- HTTP клиент возвращает ошибку, если токен не установлен: `token is not initialised`.
-- Если сервер вернёт код, отличный от 200 OK, SDK возвращает код в ошибке (в текущей реализации — текстовую ошибку).
-- Дальнейшее улучшение: централизованный распарсинг тела ошибки и автоматическое обновление токена (в планах).
-
-Советы и ограничения
-- Токен необходимо получать и обновлять вне SDK (пока). SDK поддерживает установку токена.
-- Модели в `model` подготовлены под JSON-ответы API; проверьте поля перед использованием.
